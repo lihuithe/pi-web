@@ -20,7 +20,14 @@ const jiti = createJiti(import.meta.url, {
   jsx: { runtime: "automatic" },
   tsconfigPaths: true,
 });
-const { AssistantOutline, countToolCalls } = await jiti.import("./ChatMinimap.tsx");
+const { AssistantOutline, countToolCalls, minimapNodeAt } = await jiti.import("./ChatMinimap.tsx");
+
+test("minimap hit testing matches the rendered slots and clamps captured drags", () => {
+  assert.equal(minimapNodeAt(0, 0, 3), null);
+  assert.equal(minimapNodeAt(8, 42, 0), null);
+  assert.deepEqual([-10, 0, 13.9, 14, 27.9, 28, 42, 100].map((y) => minimapNodeAt(y, 42, 3)), [0, 0, 0, 1, 1, 2, 2, 2]);
+  assert.equal(minimapNodeAt(17, 30, 20), 11, "the slots still match when compressed");
+});
 
 test("renders math in headings without disabling heading navigation", () => {
   const html = renderToStaticMarkup(

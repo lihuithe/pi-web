@@ -292,9 +292,14 @@ try {
       const node = page.locator("[data-minimap-node-index='0']");
       await node.waitFor();
       const rect = await node.boundingBox();
-      assert.ok(rect);
-      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const rail = await page.locator("[data-minimap-rail]").boundingBox();
+      const track = await page.locator("[data-minimap-track]").boundingBox();
+      assert.ok(rect && rail && track);
+      assert.ok(Math.abs(track.y + track.height / 2 - (rail.y + rail.height / 2)) < 2, "The turn dots are centered in the rail");
       const preview = page.locator("[data-minimap-preview-box]");
+      await page.mouse.move(rail.x + rail.width / 2, rail.y + 2);
+      assert.equal(await preview.count(), 0, "Unused rail space should not open the preview");
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
       const turn = preview.locator("[data-minimap-preview-index]").filter({ hasText: text(4998) });
       const result = {
         number: await turn.locator("span[aria-hidden='true']").first().textContent(),
