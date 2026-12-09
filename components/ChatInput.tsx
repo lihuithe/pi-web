@@ -173,6 +173,8 @@ interface Props {
   cwd?: string | null;
   /** Files picked with the attach button, handled like files dropped onto the chat. Without it the button takes images only. */
   onAttachFiles?: (files: File[]) => void;
+  /** Project and worktree controls for the fresh composer's outer dock. */
+  workspaceContext?: React.ReactNode;
 }
 
 export interface ChatInputHandle {
@@ -467,6 +469,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   draftKey,
   cwd,
   onAttachFiles,
+  workspaceContext,
   compact = false,
 }: Props, ref) {
   const { t, locale } = useI18n();
@@ -1794,6 +1797,23 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   }, [isMobile]);
 
 
+  // Keep Send next to the draft on touch: the other controls can be hidden
+  // while the software keyboard is visible.
+  const sendInToolbar = !compact && !isMobile && !isStreaming && !bashMode;
+  const sendButton = (
+    <button
+      type="button"
+      className="chat-send-button"
+      onClick={handleSend}
+      disabled={!value.trim() && !attachedImages.length}
+      title={t("chat.send")}
+      aria-label={t("chat.send")}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 19V5m-6 6 6-6 6 6" />
+      </svg>
+    </button>
+  );
 
   return (
     <fieldset
@@ -1808,9 +1828,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         border: 0,
         background: "transparent",
         padding: compact ? 0 : "0 16px 8px",
-        // The transcript's right side: its 16px padding, the ChatMinimap's 36px
-        // on a desktop, and its scrollbar's gutter, measured by ChatWindow (#1991).
-        paddingRight: compact ? 0 : `calc(${isMobile ? 16 : 52}px + var(--chat-scrollbar, 0px))`,
+        // Match the transcript: padding on both sides, the rail on the left
+        // and the measured scrollbar gutter on the right (#1991).
+        paddingLeft: compact ? 0 : "calc(16px + var(--chat-rail-width, 0px))",
+        paddingRight: compact ? 0 : "calc(16px + var(--chat-scrollbar, 0px))",
         opacity: builtinCommandPending ? 0.5 : 1,
         transition: "opacity 0.15s",
       }}
@@ -2041,6 +2062,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         )}
 
         {/* Main input */}
+        <div className={compact ? undefined : "chat-composer-dock"}>
+        {workspaceContext}
+        <div className={compact ? undefined : "chat-composer-surface"}>
         <div style={{ position: "relative", minWidth: 0 }}>
           {historyMenuOpen && !extensionUiOpen && inputHistory.length > 0 && (
             <div
@@ -2483,14 +2507,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               flexDirection: stackedComposer ? "column" : "row",
               gap: 8,
               alignItems: stackedComposer ? "stretch" : "center",
-              background: "var(--bg)",
-              border: compact ? "none" : `1px solid ${bashMode ? "var(--tool-bg)" : isStreaming && (onSteer || onFollowUp)
-                ? "rgba(234,179,8,0.4)"
-                : "color-mix(in srgb, var(--border) 70%, transparent)"}`,
-              borderRadius: compact ? 0 : 14,
-              padding: compact ? 0 : isMobile ? "6px 6px 6px 12px" : "10px 10px 10px 14px",
-              boxShadow: compact ? "none" : "0 1px 2px rgba(15,23,42,0.04), 0 8px 24px -12px rgba(15,23,42,0.10)",
-              transition: "border-color 0.15s, background 0.15s, box-shadow 0.15s",
+              padding: compact ? 0 : "4px 4px 0 6px",
             } as React.CSSProperties}
           >
           <textarea
@@ -2630,37 +2647,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 </button>
               )}
             </div>
-          ) : (
-            <button
-              onClick={handleSend}
-              disabled={!value.trim() && !attachedImages.length}
-              title={t("chat.send")}
-              aria-label={t("chat.send")}
-              style={{
-                flexShrink: 0,
-                alignSelf: "flex-end",
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                // Mobile: icon-only so the placeholder and draft keep the width.
-                ...(isMobile ? { width: 36, height: 36, padding: 0 } : { padding: "7px 14px" }),
-                background: (value.trim() || attachedImages.length) ? "var(--accent)" : "var(--bg-panel)",
-                border: "none",
-                borderRadius: 8,
-                color: (value.trim() || attachedImages.length) ? "var(--accent-contrast)" : "var(--text-dim)",
-                cursor: (value.trim() || attachedImages.length) ? "pointer" : "not-allowed",
-                fontSize: 13,
-                fontWeight: 600,
-                letterSpacing: "-0.01em",
-                boxShadow: (value.trim() || attachedImages.length) ? "0 1px 3px color-mix(in srgb, var(--accent) 25%, transparent)" : "none",
-                transition: "background 0.15s, box-shadow 0.15s",
-              }}
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="2" y1="7" x2="11" y2="7" />
-                <polyline points="7.5 3 12 7 7.5 11" />
-              </svg>
-              {!isMobile && t("chat.send")}
-            </button>
-          )}
+          ) : sendInToolbar ? null : sendButton}
           </div>
         </div>
 
@@ -2684,7 +2671,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           <div style={{ flex: isMobile ? "1 1 auto" : "0 0 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 2 }}>
             <button
               onClick={() => fileInputRef.current?.click()}
-             title={t("chat.attachFiles")}
+              title={t("chat.attachFiles")}
+              aria-label={t("chat.attachFiles")}
               style={{
                 flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                 width: controlSize, height: controlSize, padding: 0,
@@ -2703,10 +2691,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 e.currentTarget.style.color = attachedImages.length ? "var(--accent)" : "var(--text-muted)";
               }}
             >
-              <svg width={isMobile ? 18 : 15} height={isMobile ? 18 : 15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <polyline points="21 15 16 10 5 21" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M5 12h14M12 5v14" />
               </svg>
             </button>
             {/* Model selector - visible always, busy while a switch is pending; a switch during a run applies from its next request */}
@@ -3132,8 +3118,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             )}
             </div>
           </div>
-
+          {sendInToolbar && sendButton}
         </div>}
+        </div>
+        </div>
       </div>
     </fieldset>
   );

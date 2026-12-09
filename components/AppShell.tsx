@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useGlobalKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { OpenSessionContext } from "./open-session-context";
 import { SessionSidebar, type SelectSessionOptions, type SessionSidebarControl } from "./SessionSidebar";
-import { ChatWindow } from "./ChatWindow";
+import { ChatWindow, NewSessionUpdateLink } from "./ChatWindow";
 import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolbar-feed";
 import { NewSessionContextBar, type NewSessionContextControl } from "./NewSessionContextBar";
 import type { ChatScrollPosition } from "@/lib/chat-scroll-position";
@@ -40,6 +40,7 @@ import { useAudio } from "@/hooks/useAudio";
 import { noteSessionNavigation } from "@/lib/session-view-prefetch";
 import { copyText } from "@/lib/clipboard";
 import { getFileName, normalizeFilePathSlashes } from "@/lib/file-paths";
+import { sessionDisplayTitle } from "@/lib/session-fork-name";
 import { buildAtMentionText, buildAtMentionsText, buildFileLineMentionText } from "@/lib/file-fuzzy";
 import {
   claimExtensionAttentionNotification,
@@ -91,7 +92,7 @@ import { PRESET_READ_ONLY } from "@/lib/tool-presets";
 import { createSideChat, deleteFamilyMember } from "@/lib/side-chat-client";
 import { sideChatHit } from "@/lib/session-search-hit";
 import { getAgentStripMembers, getAgentsBadge, getSessionFamily, isHiddenRelation, sideChatTitle } from "@/lib/session-family";
-import { getLastSettingsSection, settingsSectionRequiresProject, type SettingsSection } from "@/lib/settings-navigation";
+import { getLastSettingsSection, type SettingsSection } from "@/lib/settings-navigation";
 import { focusIfLost } from "@/lib/stacked-dialog";
 import { loadAgentStripLocked, saveAgentStripLocked } from "@/lib/agent-strip-lock";
 import { claimDoneChime } from "@/lib/done-chime";
@@ -1763,6 +1764,9 @@ export function AppShell() {
   const activeLongLivedTab = longLivedTabs.find((tab) => tab.id === activeFileTabId) ?? null;
   const activeCwdName = activeCwd ? getFileName(activeCwd) || activeCwd : null;
   const windowTitle = activeCwdName ? `${activeCwdName} - Pi Web` : "Pi Web";
+  const selectedProjectPath = selectedSession?.projectRoot || selectedSession?.cwd;
+  const selectedProjectName = selectedProjectPath ? getFileName(selectedProjectPath) || selectedProjectPath : null;
+  const selectedChatTitle = selectedSession ? sessionDisplayTitle(selectedSession) : null;
 
   useEffect(() => {
     const syncWindowTitle = () => {
@@ -1805,54 +1809,30 @@ export function AppShell() {
         hiddenFinishedSessionIds={hiddenFinishedSessionIds}
         onRunningSessionIdsChange={handleRunningSessionIdsChange}
         onSessionsChange={handleSessionsChange}
+        pluginsShortcut={(
+          <button
+            type="button"
+            className="workspace-nav-button"
+            onClick={() => openSettingsSection("plugins")}
+            disabled={!projectTrustCwd}
+            title={projectTrustCwd ? undefined : translate("settings.projectRequired")}
+          >
+            <SettingsSectionIcon section="plugins" size={16} strokeWidth={1.75} />
+            {translate("common.plugins")}
+          </button>
+        )}
       />
-      <div style={{ padding: "8px", flexShrink: 0, display: "flex", justifyContent: "space-between", gap: 4 }}>
-        {([
-          ["models", translate("common.models")],
-          ["skills", translate("common.skills")],
-        ] as const).map(([section, label]) => {
-          const disabled = settingsSectionRequiresProject(section) && !projectTrustCwd;
-          return (
-            <button
-              key={section}
-              type="button"
-              onClick={() => openSettingsSection(section)}
-              disabled={disabled}
-              title={disabled ? translate("settings.projectRequired") : label}
-              aria-label={label}
-              style={{
-                flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                height: 32, padding: 0, background: "none", border: "none",
-                borderRadius: 9, color: "var(--text-muted)", cursor: disabled ? "default" : "pointer",
-                fontSize: 12, opacity: disabled ? 0.35 : 1,
-              }}
-              onMouseEnter={(event) => { if (!disabled) { event.currentTarget.style.background = "var(--bg-hover)"; event.currentTarget.style.color = "var(--text)"; } }}
-              onMouseLeave={(event) => { event.currentTarget.style.background = "none"; event.currentTarget.style.color = "var(--text-muted)"; }}
-            >
-              <SettingsSectionIcon section={section} size={14} strokeWidth={2} />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+      <div className="workspace-sidebar-footer">
         <button
           type="button"
+          className="workspace-nav-button"
           onClick={() => {
             setSettingsOpenAtHome(true);
             setSettingsSection(getLastSettingsSection(projectTrustCwd));
           }}
-          title={translate("common.settings")}
-          aria-label={translate("common.settings")}
-          style={{
-            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-            height: 32, padding: 0, background: "none", border: "none",
-            borderRadius: 9, color: "var(--text-muted)", cursor: "pointer",
-            fontSize: 12,
-          }}
-          onMouseEnter={(event) => { event.currentTarget.style.background = "var(--bg-hover)"; event.currentTarget.style.color = "var(--text)"; }}
-          onMouseLeave={(event) => { event.currentTarget.style.background = "none"; event.currentTarget.style.color = "var(--text-muted)"; }}
         >
-          <SettingsSectionIcon section="general" size={14} strokeWidth={2} />
-          <span>{translate("common.settings")}</span>
+          <SettingsSectionIcon section="general" size={16} strokeWidth={1.75} />
+          {translate("common.settings")}
         </button>
       </div>
     </>
@@ -1976,7 +1956,7 @@ export function AppShell() {
   const renderChatToolbarActions = (mobile: boolean) => {
     if (!mobile && !showChat) return null;
     return (
-      <div style={{ display: "flex", alignItems: "stretch", height: "100%" }}>
+      <div className={mobile ? undefined : "workspace-toolbar-actions"} style={{ display: "flex", alignItems: "stretch", height: "100%" }}>
         <button
           type="button"
           onClick={() => {
@@ -2467,14 +2447,14 @@ export function AppShell() {
 
   return (
     <OpenSessionContext.Provider value={openSessionInPage}>
-    <div style={{
+    <div className="workspace-shell" style={{
       display: "flex",
       width: "100%",
       height: "var(--app-viewport-height, 100dvh)",
       paddingLeft: "env(safe-area-inset-left)",
       paddingRight: "env(safe-area-inset-right)",
       overflow: "hidden",
-      background: "var(--bg)",
+      background: "var(--bg-panel)",
     }}>
       {/* Mobile overlay backdrop */}
       <div
@@ -2500,7 +2480,7 @@ export function AppShell() {
         style={{
           "--sidebar-width": `${sidebarResizer.width}px`,
           background: "var(--bg-panel)",
-          borderRight: "1px solid var(--border)",
+          borderRight: isMobile ? "1px solid var(--border)" : undefined,
           display: "flex",
           flexDirection: "column",
           flexShrink: 0,
@@ -2523,10 +2503,10 @@ export function AppShell() {
       )}
 
       {/* Center: chat */}
-      <div inert={rightPanelFullWidth} style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
+      <div inert={rightPanelFullWidth} className="workspace-main">
         {/* Top bar with sidebar toggle */}
-        <div ref={topBarRef} style={{ flexShrink: 0, background: "var(--bg-panel)" }}>
-        <div style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: "1px solid var(--border)", height: "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
+        <div ref={topBarRef} style={{ flexShrink: 0 }}>
+        <div className={`workspace-toolbar${!selectedSession ? " is-welcome" : ""}`} style={{ display: "flex", alignItems: "center", position: "relative", height: "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
           <button
             onClick={handleSidebarToggle}
              title={sidebarOpen ? translate("sidebar.hide") : translate("sidebar.show")}
@@ -2632,6 +2612,17 @@ export function AppShell() {
           )}
           {!isMobile && (
             <>
+              {selectedChatTitle && (
+                <div className="workspace-chat-heading" title={selectedChatTitle}>
+                  {selectedProjectName && (
+                    <>
+                      <span className="workspace-chat-project" title={selectedProjectPath}>{selectedProjectName}</span>
+                      <span className="workspace-chat-divider" aria-hidden="true">/</span>
+                    </>
+                  )}
+                  <span className="workspace-chat-title">{selectedChatTitle}</span>
+                </div>
+              )}
               {renderProjectTrustWarning(false)}
               {renderChatToolbarActions(false)}
               {renderDebugButton(false)}
@@ -2639,6 +2630,9 @@ export function AppShell() {
             </>
           )}
           {!isMobile && renderMainFileToggle(false)}
+          {!isMobile && showChat && !selectedSession && (
+            <NewSessionUpdateLink label={(version) => translate("appUpdate.releaseNotes", { version })} />
+          )}
           {isMobile && sessionHasBranches && (
             <BranchNavigator
               tree={branchTree}
@@ -2920,7 +2914,7 @@ export function AppShell() {
         </div>
 
         {/* Chat content */}
-        <div style={{ flex: 1, overflow: "hidden", position: "relative" }}>
+        <main className="workspace-canvas">
           {showChat ? (
             <ChatWindow
               key={sessionKey}
@@ -3024,7 +3018,7 @@ export function AppShell() {
               </div>
             )
           ) : null}
-        </div>
+        </main>
       </div>
 
       <div

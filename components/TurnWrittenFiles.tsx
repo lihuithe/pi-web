@@ -18,35 +18,31 @@ export function TurnWrittenFiles({ files, onOpenFile }: {
   if (files.length === 0) return null;
 
   return (
-    <div aria-label={t("chat.filesWritten")} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 6 }}>
-      {files.map(({ filePath }) => {
-        const name = getFileName(filePath);
-        return (
-          <button
-            key={filePath}
-            type="button"
-            title={filePath}
-            aria-label={t("chat.openWrittenFile", { name })}
-            onClick={() => onOpenFile?.(filePath)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              padding: "2px 8px",
-              fontSize: 12,
-              fontFamily: "var(--font-mono)",
-              color: "var(--text)",
-              background: "var(--bg-subtle)",
-              border: "1px solid var(--border)",
-              borderRadius: 6,
-              cursor: "pointer",
-            }}
-          >
-            {getFileIcon(name, 12)}
-            <span>{name}</span>
-          </button>
-        );
-      })}
-    </div>
+    <details className="transcript-file-changes">
+      <summary>
+        {t("chat.filesWritten")} <span className="transcript-file-count">{files.length}</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m4 2.5 3.5 3.5L4 9.5" />
+        </svg>
+      </summary>
+      <div className="transcript-file-list">
+        {files.map(({ filePath }) => {
+          const name = getFileName(filePath);
+          return (
+            <button
+              key={filePath}
+              type="button"
+              title={filePath}
+              aria-label={t("chat.openWrittenFile", { name })}
+              disabled={!onOpenFile}
+              onClick={() => onOpenFile?.(filePath)}
+            >
+              {getFileIcon(name, 12)}
+              <span>{name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </details>
   );
 }

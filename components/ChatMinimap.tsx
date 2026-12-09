@@ -667,8 +667,6 @@ export const ChatMinimap = memo(function ChatMinimap({
         position: "relative",
         cursor: "pointer",
         userSelect: "none",
-        borderLeft: "1px solid var(--border)",
-        background: "var(--bg-panel)",
         overflow: "visible",
       }}
     >
@@ -694,7 +692,7 @@ export const ChatMinimap = memo(function ChatMinimap({
           top: MINIMAP_PADDING,
           height: railHeight,
           width: 1,
-          background: "var(--border)",
+          background: "var(--bg-hover)",
           transform: "translateX(-50%)",
           zIndex: 0,
         }}
@@ -725,12 +723,10 @@ export const ChatMinimap = memo(function ChatMinimap({
           >
             <div
               style={{
-                width: 8,
-                height: 8,
-                borderRadius: 2,
-                background: isActive ? "rgba(128,128,128,0.42)" : "rgba(128,128,128,0.16)",
-                border: `1.5px solid ${isActive ? "rgba(128,128,128,0.95)" : "rgba(128,128,128,0.58)"}`,
-                boxShadow: isActive ? "0 0 0 2px var(--bg-panel)" : "none",
+                width: 6,
+                height: 6,
+                borderRadius: "50%",
+                background: isActive ? "var(--text-muted)" : "color-mix(in srgb, var(--border) 65%, var(--text-dim))",
                 transition: "transform 0.1s, background 0.1s",
                 transform: isNearest ? "scale(1.25)" : "scale(1)",
               }}

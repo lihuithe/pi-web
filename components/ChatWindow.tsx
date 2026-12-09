@@ -174,7 +174,7 @@ function checkAppUpdate(): Promise<AppUpdateResponse | null> {
   return appUpdateCheck;
 }
 
-function NewSessionUpdateLink({
+export function NewSessionUpdateLink({
   label,
 }: {
   label: (version: string) => string;
@@ -193,25 +193,20 @@ function NewSessionUpdateLink({
   if (!update) return null;
   const accessibleLabel = label(update.latestVersion);
 
-  // In the versions line, after the version in use: "→ v<latest> ↗".
   return (
-    <>
-      <span className="new-session-meta-arrow" aria-hidden="true">→</span>
-      <a
-        className="new-session-update"
-        href={update.releaseUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={accessibleLabel}
-        aria-label={accessibleLabel}
-      >
-        v{update.latestVersion}
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M7 17 17 7" />
-          <path d="M7 7h10v10" />
-        </svg>
-      </a>
-    </>
+    <a
+      className="new-session-update"
+      href={update.releaseUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={accessibleLabel}
+      aria-label={accessibleLabel}
+    >
+      v{update.latestVersion}
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M7 17 17 7M7 7h10v10" />
+      </svg>
+    </a>
   );
 }
 
@@ -252,43 +247,30 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
     if (reveal) setExpanded(true);
   }, [reveal]);
   // The chevron already says this folds; the words stay in the accessible name.
-  const parts = [`${messageCount} ${t(messageCount === 1 ? "chat.message" : "chat.messages")}`];
-  if (toolCallCount > 0) parts.push(`${toolCallCount} ${t(toolCallCount === 1 ? "chat.toolCall" : "chat.toolCalls")}`);
-  if (durationMs !== undefined) parts.push(t("chat.turnDuration", { time: formatTurnDuration(durationMs) }));
+  const counts = [`${messageCount} ${t(messageCount === 1 ? "chat.message" : "chat.messages")}`];
+  if (toolCallCount > 0) counts.push(`${toolCallCount} ${t(toolCallCount === 1 ? "chat.toolCall" : "chat.toolCalls")}`);
+  const headline = durationMs === undefined ? t("chat.processDetails") : t("chat.turnDuration", { time: formatTurnDuration(durationMs) });
   // Folded, the cost of the steps inside is added up here (#1768); open, each shows under its step.
-  if (cost !== undefined && !(expanded || reveal)) parts.push(`$${cost.toFixed(4)}`);
+  if (cost !== undefined && !(expanded || reveal)) counts.push(`$${cost.toFixed(4)}`);
   // Folded, the cache misses inside are added up here (#1265); open, each shows under its step.
   const cacheMissText = cacheMisses && !(expanded || reveal) ? cacheMissSummaryText(t, cacheMisses) : undefined;
 
   return (
-    <div style={{ marginBottom: 14 }}>
+    <div className="transcript-process">
       <button
         type="button"
+        className="transcript-process-toggle"
         aria-expanded={expanded || reveal}
-        aria-label={[t("chat.processDetails"), ...parts, ...(cacheMissText ? [cacheMissText] : [])].join(" · ")}
+        aria-label={[t("chat.processDetails"), ...(durationMs === undefined ? [] : [headline]), ...counts, ...(cacheMissText ? [cacheMissText] : [])].join(" · ")}
         onClick={() => setExpanded((v) => !v)}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          width: "auto",
-          maxWidth: "100%",
-          minHeight: 24,
-          padding: "2px 0",
-          border: "none",
-          background: "transparent",
-          color: "var(--text-muted)",
-          cursor: "pointer",
-          fontSize: 12,
-          textAlign: "left",
-        }}
         title={expanded ? t("chat.collapseProcess") : t("chat.expandProcess")}
       >
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>
+        <span>{headline}</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polyline points="4 2.5 7.5 6 4 9.5" />
         </svg>
-        <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {parts.join(" · ")}
+        <span className="transcript-process-meta">
+          {counts.join(" · ")}
           {cacheMissText && <span style={{ color: TRANSCRIPT_NOTICE_WARNING_COLOR }}>{` · ${cacheMissText}`}</span>}
         </span>
       </button>
@@ -1036,6 +1018,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       draftKey={session?.id ?? newSessionDraftKey ?? undefined}
       cwd={session?.cwd ?? newSessionCwd}
       onAttachFiles={onAttachFiles}
+      workspaceContext={isEmptyNew ? newSessionContextBar : undefined}
     />
   );
 
@@ -1060,7 +1043,10 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     <div
       ref={chatRootRef}
       className="chat-content relative flex h-full min-w-0 flex-col overflow-hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{
+        paddingBottom: "env(safe-area-inset-bottom)",
+        "--chat-rail-width": `${isMobile || isEmptyNew ? 0 : CHAT_MINIMAP_WIDTH}px`,
+      } as React.CSSProperties}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -1106,8 +1092,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             position: "absolute",
             top: 12,
             bottom: 12,
-            left: 0,
-            right: isMobile ? 0 : CHAT_MINIMAP_WIDTH,
+            left: "var(--chat-rail-width)",
+            right: 0,
             zIndex: 40,
             display: "flex",
             // Toasts live in the top-right corner
@@ -1132,6 +1118,12 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               ? { sessionId: commandSessionId, onAnswer: answerWebCard, onMessage: messageWebCard, onFallBack: fallBackWebCard }
               : null}
           />
+        )}
+        {isEmptyNew && (
+          <div className="new-session-hero">
+            <Image className="new-session-logo" src="/icons/icon-192.png" width={96} height={96} alt="Pi" unoptimized />
+            <h1>{t("workspace.welcome")}</h1>
+          </div>
         )}
         {!isEmptyNew && <>
         <div
@@ -1439,11 +1431,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             </div>
           </div>
         </div>
-        {/* The minimap's room is kept while it hides (a transcript that does
-            not scroll yet, a scroll restore): the column stays put when it
-            shows, and the composer's 52px keeps matching it (#1991). */}
+        {/* Keep the left rail's space when hidden, so replies and composer stay aligned. */}
         {isMobile ? null : (
-          <div style={{ display: "flex", width: CHAT_MINIMAP_WIDTH, flexShrink: 0 }}>
+          <div className="chat-minimap-slot">
             {pendingScrollRestore ? null : (
               <ChatMinimap
                 messages={messages}
@@ -1468,15 +1458,15 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
         />
       )}
 
-      <div className="relative flex min-h-0 flex-col">
+      <div className={`relative flex min-h-0 flex-col${isEmptyNew ? " new-session-dock" : ""}`}>
         {!isEmptyNew && (
           <div
             style={{
               position: "absolute",
               bottom: "100%",
-              left: 0,
-              // Centred over the transcript's column: the minimap and the scrollbar's gutter stay out.
-              right: `calc(${isMobile ? 0 : CHAT_MINIMAP_WIDTH}px + var(--chat-scrollbar, 0px))`,
+              // Centred over the transcript, between the left rail and right scrollbar.
+              left: "var(--chat-rail-width)",
+              right: "var(--chat-scrollbar, 0px)",
               display: "flex",
               justifyContent: "center",
               paddingBottom: 10,
@@ -1497,28 +1487,18 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             </button>
           </div>
         )}
-        {/* The brand (the logo, "Pi Web" and its versions line), then the
-            project/worktree row right above the composer, all on the
-            composer's left edge (.new-session-brand, .new-session-meta and
-            .new-session-context in app/globals.css; the side padding and
-            width are inline here). */}
-        {isEmptyNew && (
-          <div className="new-session-hero" style={{ paddingLeft: 16, paddingRight: isMobile ? 16 : 52 }}>
-            <div className="new-session-hero-inner" style={{ maxWidth: "var(--chat-content-max-width, 820px)" }}>
-              <div className="new-session-brand">
-                <Image src="/icons/icon-192.png" width={40} height={40} alt="" priority className="new-session-logo" />
-                <div className="new-session-brand-text">
-                  <span className="new-session-brand-name">Pi Web</span>
-                  <span className="new-session-meta">
-                    <span>web v{process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0"}</span>
-                    <NewSessionUpdateLink label={(version) => t("appUpdate.releaseNotes", { version })} />
-                    <span aria-hidden="true">·</span>
-                    <span className="new-session-meta-pi">pi v{process.env.NEXT_PUBLIC_PI_VERSION ?? "0.0.0"}</span>
-                  </span>
-                </div>
-              </div>
-              {newSessionContextBar}
-            </div>
+        {isEmptyNew && chatInputRef && (
+          <div className="new-session-suggestions">
+            {([
+              ["workspace.suggestBuild", "M3 4h14v12H3zM3 7h14m-9 3-2 2 2 2m4-4 2 2-2 2"],
+              ["workspace.suggestExplore", "M10 2l2.1 5.9L18 10l-5.9 2.1L10 18l-2.1-5.9L2 10l5.9-2.1L10 2Z"],
+              ["workspace.suggestReview", "M5 8h10M5 12h7M3 4h14v11H8l-5 3V4Z"],
+            ] as const).map(([key, path]) => (
+              <button type="button" key={key} onClick={() => chatInputRef.current?.prependText(t(key))}>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>
+                {t(key)}
+              </button>
+            ))}
           </div>
         )}
         {chatInputElement}
@@ -1530,7 +1510,6 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           commandsDisabled={sessionBusy}
         />
       </div>
-      {isEmptyNew && <div className="min-h-0 flex-1" />}
       {forkPickerOpen && (
         <DirectoryPicker
           busy={forkPickerBusy}

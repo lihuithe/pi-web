@@ -87,27 +87,16 @@ test("the worktree button needs a worktree list: a non-git folder or a subdirect
   );
 });
 
-test("client code stays parseable by Safari 16.2 and its CSS flat", () => {
+test("client code stays parseable by Safari 16.2 and its CSS flat", async () => {
   for (const file of [source, contextSource]) {
     assert.doesNotMatch(file, /\(\?<[=!]/, "no RegExp lookbehind");
   }
-  const header = css.slice(css.indexOf(".new-session-hero-inner {"), css.indexOf("/* The project and worktree picker (ProjectWorktreePicker)"));
-  const rules = css.slice(css.indexOf(".new-session-hero-inner {"), css.indexOf(".file-viewer-icon-button {"));
-  assert.ok(header.length > 0 && rules.length > header.length);
-  assert.doesNotMatch(rules.replace(/@media[^{]*\{/g, ""), /\{[^}]*\{|&/, "no nested rules");
-  // The link's box: padding offset by equal negative margins, so hover and
-  // focus never move the line.
-  const update = header.match(/\.new-session-update \{[^}]*\smargin: -(\d+)px -(\d+)px;\s*padding: (\d+)px (\d+)px;/);
-  assert.ok(update);
-  assert.deepEqual([update[1], update[2]], [update[3], update[4]]);
-  // The bar is pulled left by the project button's own padding, so its
-  // folder icon stands on the logo's and the composer card's edge.
-  const row = header.match(/\.new-session-context \{[^}]*\smargin: 0 0 \d+px -(\d+)px;/);
-  assert.ok(row);
-  const button = rules.match(/\.project-picker\.is-inline \.project-picker-button \{[^}]*\spadding: 0 (\d+)px;/);
-  assert.ok(button);
-  assert.equal(row[1], button[1]);
-  // The inline boxes never take a share of the row (60% of a lone project
-  // button, in a repo subdirectory, once left it 0px wide).
-  assert.doesNotMatch(rules.slice(0, rules.indexOf(".project-picker.is-stacked {")), /max-width: [1-9]\d?%/);
+  const workspace = await readFile(new URL("../app/workspace.css", import.meta.url), "utf8");
+  const inlinePicker = css.slice(css.indexOf(".project-picker.is-inline {"), css.indexOf(".project-picker.is-stacked {"));
+  assert.match(workspace, /\.new-session-context \{/);
+  for (const rules of [inlinePicker, workspace]) {
+    assert.doesNotMatch(rules.replace(/@media[^{]*\{/g, ""), /\{[^}]*\{|&/, "no nested rules");
+  }
+  // A lone project button must not shrink to a percentage of itself.
+  assert.doesNotMatch(inlinePicker, /max-width: [1-9]\d?%/);
 });

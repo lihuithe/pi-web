@@ -6,6 +6,8 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./settings.css";
 import "./sidebar.css";
+import "./workspace.css";
+import "./transcript.css";
 import "./sidebar-menu.css";
 import "./debug-panel.css";
 import "./system-panels.css";

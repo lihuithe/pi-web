@@ -13,6 +13,7 @@ const { MessageView } = await jiti.import("./MessageView.tsx");
 const { I18nProvider } = await jiti.import("@/hooks/useI18n");
 
 const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+const transcriptCss = readFileSync(new URL("../app/transcript.css", import.meta.url), "utf8");
 
 /** The last rule for `selector` (the light theme's own block comes after `:root, [data-theme="light"]`). */
 function rule(selector) {
@@ -35,7 +36,8 @@ test("a user bubble's border is the theme's --user-border, blue where a theme se
     ),
   );
 
-  assert.match(html, /border:1px solid var\(--user-border, rgba\(59,130,246,0\.2\)\)/);
+  assert.match(html, /class="transcript-user-bubble"/);
+  assert.match(transcriptCss, /\.transcript-user-bubble \{[^}]*border: 1px solid var\(--user-border, rgba\(59, 130, 246, 0\.2\)\)/);
   // Only the light theme sets it: `:root` would hand it to every theme.
   assert.match(rule('[data-theme="light"]'), /--user-border: var\(--border\);/);
 });

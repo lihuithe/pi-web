@@ -426,7 +426,6 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
   isEditing?: boolean;
 }) {
   const { t } = useI18n();
-  const [hovered, setHovered] = useState(false);
 
   // Session files can hold `\r\n` or lone `\r` line endings (#680). Chrome renders
   // a lone `\r` as a space even in the pre-wrap raw-text view.
@@ -462,7 +461,7 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
   const editTarget = commandText ? replaceUserMessageText(message, commandText) : message;
 
   const imageBlocksNode = imageBlocks.length > 0 && (
-    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+    <div className="transcript-user-images">
       {imageBlocks.map((img, i) => {
         const src = imageSrc(img);
         return (
@@ -471,7 +470,7 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
             <img
               src={src}
               alt=""
-              style={{ maxWidth: 240, maxHeight: 240, borderRadius: 6, objectFit: "contain", display: "block", border: "1px solid rgba(59,130,246,0.15)" }}
+              className="transcript-user-thumbnail"
             />
           </ImagePreview>
         );
@@ -482,29 +481,10 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
   const canCancelEdit = !!isEditing && !!onCancelEdit;
 
   return (
-    <div
-      style={{ marginBottom: 16, display: "flex", flexDirection: "column", alignItems: "flex-end" }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 6, maxWidth: "85%" }}>
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            background: isEditing ? "color-mix(in srgb, var(--accent) 14%, var(--user-bg))" : "var(--user-bg)",
-            border: isEditing ? "1px solid color-mix(in srgb, var(--accent) 62%, var(--user-bg))" : "1px solid var(--user-border, rgba(59,130,246,0.2))",
-            boxShadow: isEditing ? "0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent)" : undefined,
-            borderRadius: 12,
-            padding: "8px 12px",
-            fontSize: "calc(14px + var(--chat-font-size-offset, 0px))",
-            lineHeight: 1.6,
-            color: "var(--text)",
-            wordBreak: "break-word",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-            {imageBlocksNode}
+    <div className="transcript-user-message" data-message-role="user">
+      {imageBlocksNode}
+      {(skill || text.trim()) && (
+        <div className="transcript-user-bubble" data-editing={isEditing || undefined}>
             {skill && (
               <ExpandableBlock
                 label={t("chat.skillBlock")}
@@ -518,25 +498,14 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
                 ? <SessionReferenceBlock key={`reference-${index}`} reference={segment} />
                 : <SafeMarkdownBody key={`text-${index}`} className="markdown-user-message" maxHeight={USER_TEXT_MAX_HEIGHT} keepLineBreaks cwd={cwd} onOpenFile={onOpenFile}>{segment.text}</SafeMarkdownBody>
             ))}
-          </div>
         </div>
+      )}
 
-      </div>
-
-      {/* Bottom row: action buttons + timestamp */}
-      {(time || canFork || canEdit || true) && (
-        <div style={{
-          display: "flex", alignItems: "center", justifyContent: "flex-end",
-          gap: 6, marginTop: 3,
-        }}>
-          <MessageCopyButton text={copyTarget} visible={hovered} />
+      <div className="transcript-message-actions transcript-user-actions">
+          {time && <span>{time}</span>}
+          {copyTarget && <MessageCopyButton text={copyTarget} />}
           {(canFork || canEdit || canCancelEdit) && (
-            <div style={{
-              display: "flex", gap: 3,
-              opacity: (hovered || forking || canCancelEdit) ? 1 : 0,
-              pointerEvents: (hovered || forking || canCancelEdit) ? "auto" : "none",
-              transition: "opacity 0.12s",
-            }}>
+            <div className="transcript-user-tools">
               {canEdit && !canCancelEdit && (
                 <button
                   onClick={() => onEditContent!(editTarget, entryId!)}
@@ -613,9 +582,7 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
               )}
             </div>
           )}
-          {time && <span style={{ fontSize: 10, color: "var(--text-dim)" }}>{time}</span>}
-        </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -691,6 +658,7 @@ function AssistantMessageView({
 }) {
   const { t } = useI18n();
   const time = showTimestamp ? formatTime(message.timestamp) : null;
+  const modelName = message.provider ? getModelDisplayName(message.provider, message.model, modelNames) : undefined;
   const blockItems = useMemo(() => (message.content ?? [])
     .map((block, originalIndex) => ({ block, originalIndex }))
     .filter(({ block }) => !isEmptyThinkingBlock(block, { isStreaming })), [message.content, isStreaming]);
@@ -699,7 +667,6 @@ function AssistantMessageView({
   const aborted = isAssistantAborted(message, { isStreaming });
   const truncated = isAssistantTruncated(message, { isStreaming });
   const unansweredTruncation = truncated && !hasAssistantAnswer(message);
-  const [hovered, setHovered] = useState(false);
   const streamStartRef = useRef<StreamRateStart | null>(null);
   const rateKey = streamRateKey(message);
   const streamRateKeyRef = useRef(rateKey);
@@ -826,17 +793,13 @@ function AssistantMessageView({
 
   return (
     <div
+      className="transcript-assistant-message"
       data-message-role="assistant"
       data-entry-id={entryId}
-      style={{ marginBottom: 16 }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
     >
-      <AssistantMessageHeader
-        modelName={message.provider ? getModelDisplayName(message.provider, message.model, modelNames) : undefined}
-        estimatedTokens={isStreaming ? Math.round(estimatedTokens) : 0}
-        tps={isStreaming ? tps : null}
-      />
+      {isStreaming && (
+        <AssistantMessageHeader modelName={modelName} estimatedTokens={Math.round(estimatedTokens)} tps={tps} />
+      )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {/* Not keyed by the entry id: a message of this run gets one when the file is
@@ -915,25 +878,20 @@ function AssistantMessageView({
         <TurnWrittenFiles files={writtenFiles} onOpenFile={onOpenFile} />
       )}
 
-      <div style={{
-        display: "flex", alignItems: "center", gap: 8, marginTop: 4,
-      }}>
-        {stats.length > 0 && !isStreaming && (
-          // One item per count: a single space at 11px ran them together. The
-          // spaces stay in the text for copying; the flex gap draws the room.
-          <div style={{ display: "flex", flexWrap: "wrap", columnGap: 7, fontSize: 11, color: "var(--text-dim)", fontVariantNumeric: "tabular-nums" }}>
-            {stats.map((part, index) => (
-              <Fragment key={index}>{index > 0 && " "}<UsagePart part={part} /></Fragment>
-            ))}
-          </div>
-        )}
-        {textContent && !isStreaming && (
-          <MessageCopyButton text={stripAnsi(textContent)} visible={hovered} />
-        )}
-        {time && !isStreaming && (
-          <span style={{ fontSize: 10, color: "var(--text-dim)", marginLeft: "auto", whiteSpace: "nowrap" }}>{time}</span>
-        )}
-      </div>
+      {!isStreaming && (textContent || time || modelName || stats.length > 0) && (
+        <div className="transcript-message-actions transcript-assistant-actions">
+          {textContent && <MessageCopyButton text={stripAnsi(textContent)} />}
+          {time && <span>{time}</span>}
+          {modelName && <span className="transcript-model" title={modelName}>{modelName}</span>}
+          {stats.length > 0 && (
+            <div className="transcript-usage">
+              {stats.map((part, index) => (
+                <Fragment key={index}>{index > 0 && " "}<UsagePart part={part} /></Fragment>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

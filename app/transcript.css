@@ -1,0 +1,252 @@
+.workspace-chat-heading {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 8px;
+  padding-inline: 6px 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.workspace-chat-project,
+.workspace-chat-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.workspace-chat-project {
+  flex: 0 1 auto;
+  max-width: 40%;
+  color: var(--text-muted);
+}
+
+.workspace-chat-divider {
+  flex: none;
+  color: var(--text-dim);
+}
+
+.chat-minimap-slot {
+  display: flex;
+  order: -1;
+  flex: none;
+  width: var(--chat-rail-width);
+}
+
+.transcript-user-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 22px;
+}
+
+.transcript-user-images {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.transcript-user-thumbnail {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-panel);
+  object-fit: cover;
+}
+
+.transcript-user-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 82%;
+  padding: 10px 15px;
+  border: 1px solid var(--user-border, rgba(59, 130, 246, 0.2));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg) 78%, var(--user-bg));
+  box-shadow: 0 2px 5px var(--bg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.transcript-user-bubble[data-editing] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--user-bg));
+}
+
+.transcript-assistant-message {
+  margin-bottom: 26px;
+}
+
+.transcript-assistant-message [data-message-text] .markdown-body li::marker {
+  color: var(--text-muted);
+}
+
+.transcript-message-actions,
+.transcript-usage,
+.transcript-user-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.transcript-user-actions,
+.transcript-user-tools {
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.transcript-user-actions > span:first-child {
+  margin-inline-end: 4px;
+}
+
+.transcript-assistant-actions {
+  margin-top: 12px;
+}
+
+.transcript-model {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transcript-usage {
+  font-variant-numeric: tabular-nums;
+}
+
+.transcript-message-actions button:hover {
+  background: var(--bg-hover);
+}
+
+/* Keep the action name available to assistive technology in icon-only controls. */
+.transcript-message-actions .message-action-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.transcript-process {
+  margin-bottom: 8px;
+}
+
+.transcript-process-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 27px;
+  padding: 3px 6px;
+  margin-inline-start: -6px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  text-align: start;
+  white-space: nowrap;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.transcript-process-toggle:hover {
+  background: var(--bg-hover);
+}
+
+.transcript-process-toggle > svg {
+  flex: none;
+}
+
+.transcript-process-toggle[aria-expanded="true"] > svg,
+.transcript-file-changes[open] summary > svg {
+  transform: rotate(90deg);
+}
+
+.transcript-process-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-dim);
+}
+
+.transcript-file-changes {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.transcript-file-changes summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: inherit;
+  list-style: none;
+  cursor: pointer;
+}
+
+.transcript-file-changes summary::-webkit-details-marker {
+  display: none;
+}
+
+.transcript-file-count {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.transcript-file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 6px 6px;
+}
+
+.transcript-file-list > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  border-radius: 6px;
+  padding: 5px;
+  cursor: pointer;
+}
+
+.transcript-file-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.transcript-file-changes summary:hover,
+.transcript-file-list > button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+@media (max-width: 1000px) {
+  .workspace-toolbar-actions > button > span {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .transcript-user-bubble {
+    max-width: 92%;
+    padding: 8px 12px;
+    border-radius: 16px;
+  }
+
+  .transcript-user-thumbnail {
+    width: 60px;
+    height: 60px;
+  }
+}

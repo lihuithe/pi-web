@@ -285,6 +285,7 @@ interface Props {
   hiddenFinishedSessionIds?: Set<string>;
   onRunningSessionIdsChange?: (ids: Set<string>) => void;
   onSessionsChange?: (sessions: SessionInfo[]) => void;
+  pluginsShortcut?: React.ReactNode;
 }
 
 /**
@@ -463,8 +464,8 @@ export function handOffDisabledKeyFocus(doc: FocusDocument, key: Element, fallba
 
 /**
  * How much of the toolbar row's labels fit (`data-fit`, app/sidebar.css):
- * all (0), New's + alone (1), then the tabs' icons alone, or below the
- * sessions the brand's versions in a smaller type (2): the brand itself is
+ * all (0), then the tabs' icons alone or, below the sessions, the
+ * brand's versions in a smaller type (2): the brand itself is
  * never cut. Measured, not a fixed width, since the labels' widths change
  * with the language; on the row itself, before paint, again whenever it
  * resizes or `labels` change. The returned fit is for what the row's size
@@ -474,7 +475,7 @@ function useHeaderFit(ref: RefObject<HTMLElement | null>, labels: string): () =>
   const fit = useCallback(() => {
     const header = ref.current;
     if (!header) return;
-    for (const level of ["0", "1", "2"]) {
+    for (const level of ["0", "2"]) {
       header.dataset.fit = level;
       if (header.scrollWidth <= header.clientWidth) return;
     }
@@ -527,7 +528,7 @@ function buttonAnchor(element: HTMLElement, align: "start" | "end"): SidebarMenu
 
 export { sameIdsOr };
 
-export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSideChat, onNewSession, controlRef, onNewSessionContextChange, initialSessionId, initialSessionLinked, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, onCwdChange, onOpenFile, onFileEntryMoved, onFileEntryDeleted, onOpenTerminal, explorerRefreshKey, onExplorerRefresh, onAtMention, onAtMentions, onInsertSessionReference, onBackgroundTaskDone, hiddenFinishedSessionIds, onRunningSessionIdsChange, onSessionsChange }: Props) {
+export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSideChat, onNewSession, controlRef, onNewSessionContextChange, initialSessionId, initialSessionLinked, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, onCwdChange, onOpenFile, onFileEntryMoved, onFileEntryDeleted, onOpenTerminal, explorerRefreshKey, onExplorerRefresh, onAtMention, onAtMentions, onInsertSessionReference, onBackgroundTaskDone, hiddenFinishedSessionIds, onRunningSessionIdsChange, onSessionsChange, pluginsShortcut }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   // The session list's touch layout (tall rows, ⋯ always shown) follows a
@@ -2698,12 +2699,7 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
           onSelect={(path) => void commitCustomPath(path)}
         />
       )}
-      {/* One toolbar row, in the cells of the chat's top bar beside it (its
-          line continues that bar's): Sessions | Files, then New and the
-          search of the tab in view, then Sort by date, always there. Only the two tabs are the tablist. With the files
-          below the sessions there is nothing to choose: the brand stands
-          there (the panel's anchor, the versions on a click), and the
-          search is the sessions'. */}
+      {/* Sidebar chrome: tabs (or the brand), search and list order. */}
       <div ref={headerRef} className="sidebar-header">
         {stacked && <PiWebTitle onWidthChange={fitHeader} />}
         {!stacked && (
@@ -2744,18 +2740,6 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
         )}
         <span className="sidebar-header-spacer" />
         <button
-          type="button"
-          className="sidebar-new-button"
-          onClick={(event) => handleNewSession(event.currentTarget)}
-          disabled={!newSessionCwd}
-          title={newSessionCwd
-            ? t(newSessionCwdGone ? "sidebar.newSessionFolderGone" : "sidebar.newSessionTitle", { path: newSessionCwd })
-            : t("sidebar.selectProject")}
-        >
-          <PlusIcon size={12} />
-          <span className="sidebar-new-label">{t("sidebar.new")}</span>
-        </button>
-        <button
           ref={searchButtonRef}
           type="button"
           onClick={() => {
@@ -2792,6 +2776,22 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
         </button>
       </div>
 
+      <div className="workspace-sidebar-nav">
+        <button
+          type="button"
+          className="workspace-nav-button sidebar-new-button"
+          onClick={(event) => handleNewSession(event.currentTarget)}
+          disabled={!newSessionCwd}
+          title={newSessionCwd
+            ? t(newSessionCwdGone ? "sidebar.newSessionFolderGone" : "sidebar.newSessionTitle", { path: newSessionCwd })
+            : t("sidebar.selectProject")}
+        >
+          <PlusIcon size={16} />
+          {t("sidebar.new")}
+        </button>
+        {pluginsShortcut}
+      </div>
+
       {/* Sessions: every project's sessions, or the archive. A tab's panel,
           or the top section, always shown, filling what the files leave. */}
       <div
@@ -2804,6 +2804,9 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
         className="sidebar-panel sidebar-sessions-panel"
         onScrollCapture={rememberScroll}
       >
+        {!archiveView && !sessionSearchOpen && (
+          <h2 className="workspace-projects-label">{t(listModePressed ? "sidebar.tabSessions" : "sidebar.projectsLabel")}</h2>
+        )}
         {sessionSearchOpen && (
           <div className="sidebar-search">
             <input
